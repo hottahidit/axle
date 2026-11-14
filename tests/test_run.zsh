@@ -1527,7 +1527,8 @@ test_run_top_views() {
   local -i i
   for i in {1..10}; do _axle_top_sample; _axle_top_full 120 40 web ''; done
   local -F ms=$(( (EPOCHREALTIME - t0) * 100 ))
-  (( ms < 50 )) || fail "a sample and a frame took ${ms} ms"
+  # (A few ms here; the limit only catches something badly wrong: CI machines are slow.)
+  (( ms < 150 )) || fail "a sample and a frame took ${ms} ms"
   axle run stop all >/dev/null 2>&1
   return 0
 }

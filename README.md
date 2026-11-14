@@ -609,7 +609,10 @@ history-beginning-search), `AXLE_UPSEARCH_CASE=1` makes it case-sensitive. The w
 ## fix
 
 When a command fails, `fix` puts the corrected one on the line for you to check, and Enter runs
-it. Esc Esc does the same on an empty line (or adds `sudo` to the last command when there's
+it. A command that isn't installed gets the package that provides it, from Debian / Ubuntu's own
+list (read directly, ~30 ms), Arch's `pacman -F`, or a short list of tools usually installed
+with pipx, npm or corepack; a close match to a command you use still counts as a typo first
+(`gti` → `git`). Esc Esc does the same on an empty line (or adds `sudo` to the last command when there's
 nothing to correct), and on a line you're typing it adds or removes `sudo`.
 
 | You ran | `fix` gives |
@@ -620,6 +623,7 @@ nothing to correct), and on a line you're typing it adds or removes `sudo`.
 | `cd Donwloads`, `cat readme.md` | `cd Downloads`, `cat README.md` (the closest name that exists) |
 | `./deploy.sh` (not executable) | `chmod +x ./deploy.sh && ./deploy.sh` |
 | `apt install htop`, `systemctl restart nginx` | the same with `sudo` |
+| `rg foo` (not installed) | `sudo apt install ripgrep && rg foo` (what provides it; its "no such command" says so too) |
 
 It never runs anything itself. `AXLE_FIX_CMD` renames the command (`''` for none), `AXLE_FIX_KEY`
 changes the key. (It does what the tool *thefuck* does, without the name.)

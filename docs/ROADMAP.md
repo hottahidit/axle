@@ -62,7 +62,7 @@ $ axle doctor --startup
 - **Done when:** a hint appears for an alias-able command and never for the alias itself,
   a git alias, or a command run through `sudo`/`time`; suggestions never shadow a command.
 
-### v0.3.5 · Command not found → how to get it
+### v0.3.5 · Command not found → how to get it · done
 
 - When a command doesn't exist: if it's a typo of one you have, `fix` already handles it;
   otherwise say what provides it and put the install command on the line (Esc Esc):
@@ -144,7 +144,7 @@ when asked; no branch:
 | v0.3.2 | *(done)* Startup profiler (`axle doctor --startup`) |
 | v0.3.3 | *(done)* Run fixes: FastAPI detection, typo prompt |
 | v0.3.4 | *(done)* Alias reminders |
-| v0.3.5 | Command not found |
+| v0.3.5 | *(done)* Command not found |
 | v0.3.6 | Your week; Know your shell finished |
 | v0.3.7 | Fuzzy engine |
 | v0.3.8 | Fuzzy Tab completion |

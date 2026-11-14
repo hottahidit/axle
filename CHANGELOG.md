@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.5 - Command not found
+
+- A command that isn't installed: its "no such command" says what provides it, and Esc Esc /
+  `fix` put the install on the line, then the command: `rg foo` → `sudo apt install ripgrep
+  && rg foo`. From Debian / Ubuntu's own database of which package has which command (read
+  directly, ~30 ms; its own command-not-found script takes far longer), Arch's `pacman -F`,
+  and a short list of tools usually installed with pipx, npm or corepack. Nothing is installed
+  by itself.
+- Which comes first: a close match to a command you use (`gti` → `git`), then the package
+  that provides exactly what you typed (`rg` is ripgrep, not a typo), then a close match
+  anywhere on PATH. Enter's typo question leaves a real, uninstalled command alone.
+  One-letter commands (`r`, `w`) are never offered as corrections.
+- CI: runs for pushes to branches and pull requests, not again for a release's tag (it points
+  at a commit already tested). A release is tagged once that's green on Linux and macOS.
+- Tests: `axle run top`'s speed check has a margin for slow CI machines.
+
 ## 0.3.4 - Alias reminders
 
 - New module, `hints` (on by default; `axle configure` lists it): when you type out a

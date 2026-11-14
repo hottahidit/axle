@@ -114,6 +114,8 @@ test_fix_parse_check() {
 test_fix_suggestions() {
   AXLE_MODULES=(fix) load_tool
   mkdir -p $T/Downloads; touch $T/README.md; print 'echo hi' > $T/deploy.sh; cd $T
+  # (Commands you use: what a close match is looked for among first.)
+  typeset -gA _axle_sg_count=('ls -la' 3 'git status' 5)
   local -a cases=(
     'gti status|127|git status'
     'sl -la|127|ls -la'
@@ -448,5 +450,21 @@ test_alias_suggest_names_and_saves() {
   assert_contains "$(axle alias)" "alias dcu=" "listed"
   axle alias rm dcu >/dev/null
   [[ "$(<$AXLE_CONFIG)" == *dcu=* ]] && fail "removed"
+  return 0
+}
+
+# A command that isn't installed: what provides it, on the line by Esc Esc and said by its
+# "no such command"; one close to a command you use stays a typo.
+test_fix_not_installed_offers_the_package() {
+  AXLE_MODULES=(fix) load_tool
+  typeset -gA _axle_sg_count=('git status' 5)
+  _axle_fix_known[zqxtool]='pipx install zqxtool'           # (a stand-in, on any system)
+  _axle_fix_suggest 'zqxtool --help' 127 $T || fail "offered"
+  assert_eq "$REPLY" 'pipx install zqxtool && zqxtool --help' "install, then run it"
+  local out=$(command_not_found_handler zqxtool 2>&1); plain "$out"
+  assert_contains "$REPLY" "zqxtool provides it: pipx install zqxtool" "said"
+  _axle_fix_known[gti]='sudo apt install gti'
+  _axle_fix_suggest 'gti status' 127 $T; assert_eq "$REPLY" 'git status' "a typo of what you use wins"
+  _axle_fix_typo_word zqxtool && fail "not a typo, when something provides it exactly"
   return 0
 }

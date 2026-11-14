@@ -71,6 +71,7 @@ _axle_fix_closest() {
   local found=''
   for c; do
     [[ $c == $word ]] && continue
+    (( ${#c} >= 2 )) || continue                    # (never a one-letter command: r, w, X)
     (( 2 * (${#c} - ${#word}) <= max && 2 * (${#word} - ${#c}) <= max )) || continue
     # Cheap first: share the first letter, or the first two are swapped (sl → ls).
     [[ ${c[1]} == ${word[1]} || ( ${c[1]} == ${word[2]} && ${c[2]} == ${word[1]} ) ]] || continue
@@ -144,9 +145,14 @@ _axle_fix_suggest() {
     fi
   fi
 
-  # A command that doesn't exist.
+  # A command that doesn't exist: one close to it that you use (gti → git), else install
+  # what provides it and run it (rg: ripgrep), else one close to it anywhere on PATH.
   if (( exit == 127 )) && [[ $first != */* ]]; then
-    _axle_fix_command $first && { w[1]=$REPLY; REPLY=${(j: :)w}; return 0 }
+    local -a reply
+    _axle_fix_mine
+    _axle_fix_closest $first $reply && { w[1]=$REPLY; REPLY=${(j: :)w}; return 0 }
+    _axle_fix_provider $first && { REPLY="$REPLY && $cmd"; return 0 }
+    _axle_fix_closest $first ${(k)commands} && { w[1]=$REPLY; REPLY=${(j: :)w}; return 0 }
     return 1
   fi
 
@@ -233,6 +239,49 @@ axle-fix() {
   CURSOR=${#BUFFER}
 }
 
+# --- not installed: which package provides it ------------------------------------------
+
+# Developer tools usually installed another way than the system's packages.
+typeset -gA _axle_fix_known=(
+  uv 'pipx install uv'  ruff 'pipx install ruff'  poetry 'pipx install poetry'
+  black 'pipx install black'  httpie 'pipx install httpie'  pre-commit 'pipx install pre-commit'
+  tsc 'npm install -g typescript'  eslint 'npm install -g eslint'  prettier 'npm install -g prettier'
+  pnpm 'corepack enable pnpm'  yarn 'corepack enable yarn'  vercel 'npm install -g vercel'
+  cargo-watch 'cargo install cargo-watch'  tldr 'pipx install tldr'
+)
+
+# The command that installs what provides <cmd> (REPLY; _axle_fix_pkg = the package), or
+# status 1. Debian / Ubuntu's own database of which package has which command (read with
+# Python's sqlite3, ~30 ms; its own command-not-found script takes far longer), Arch's
+# pacman -F, then a few tools usually installed with pipx / npm / cargo. Nothing is run
+# to install: it's offered on the line.
+_axle_fix_provider() {
+  setopt localoptions extendedglob
+  local cmd=$1 pkg='' db
+  REPLY='' _axle_fix_pkg=''
+  [[ $cmd == [[:alnum:]][[:alnum:]._+-]# ]] || return 1
+  for db in /var/lib/command-not-found/commands.db /var/cache/command-not-found/commands.db; do
+    [[ -r $db ]] && _axle_which python3 || continue
+    pkg=$(command python3 -I -c '
+import sqlite3, sys
+c = sqlite3.connect("file:" + sys.argv[1] + "?mode=ro", uri=True)
+r = c.execute("select p.name from commands c join packages p using (pkgID) "
+              "where c.command = ? order by p.priority desc limit 1", (sys.argv[2],)).fetchone()
+print(r[0] if r else "")' $db $cmd 2>/dev/null)
+    [[ $pkg == [a-z0-9][a-z0-9.+-]# ]] && { REPLY="sudo apt install $pkg" _axle_fix_pkg=$pkg; return 0 }
+    break
+  done
+  if _axle_which pacman && [[ -n /var/lib/pacman/sync/*.files(#qN[1]) ]]; then
+    pkg=${${(f)"$(command pacman -Fq /usr/bin/$cmd 2>/dev/null)"}[1]##*/}
+    [[ $pkg == [a-z0-9][a-z0-9.+_-]# ]] && { REPLY="sudo pacman -S $pkg" _axle_fix_pkg=$pkg; return 0 }
+  fi
+  if [[ -n $_axle_fix_known[$cmd] ]]; then
+    REPLY=$_axle_fix_known[$cmd] _axle_fix_pkg=$cmd
+    return 0
+  fi
+  return 1
+}
+
 # --- install -------------------------------------------------------------------------
 
 # A command that doesn't exist, said in Axle's colours with the one you probably meant:
@@ -247,12 +296,15 @@ if (( AXLE_FIX_NOTFOUND )) && (( ! $+functions[command_not_found_handler] )); th
     local m=${_axle_c[muted]:-244}
     _axle_printp "%F{${_axle_c[error]:-red}}✘%f %B${w//\%/%%}%b%F{$m}: no such command%f" >&2
     (( ${_axle_fix_declined[(Ie)$1]} )) && return 127   # (you said no to the close one on Enter)
+    local how='fix puts it on the line'
+    [[ -n $AXLE_FIX_KEY ]] && how='Esc Esc puts it on the line'
+    [[ -z $AXLE_FIX_KEY && -z $AXLE_FIX_CMD ]] && how=''
     _axle_fix_mine
     if _axle_fix_closest "$1" $reply; then
-      local how='fix puts it on the line'
-      [[ -n $AXLE_FIX_KEY ]] && how='Esc Esc puts it on the line'
-      [[ -z $AXLE_FIX_KEY && -z $AXLE_FIX_CMD ]] && how=''
       _axle_printp "  %F{$m}did you mean%f %F{${_axle_c[accent]:-magenta}}${REPLY//\%/%%}%f%F{$m}?${how:+ ($how)}%f" >&2
+    elif _axle_fix_provider "$1"; then
+      # Not installed: what provides it, and the command that installs it.
+      _axle_printp "  %F{$m}${_axle_fix_pkg//\%/%%} provides it:%f %F{${_axle_c[accent]:-magenta}}${REPLY//\%/%%}%f%F{$m}${how:+ ($how)}%f" >&2
     fi
     return 127
   }
@@ -327,7 +379,12 @@ _axle_fix_typo_word() {
   whence -p -- $w >/dev/null 2>&1 && return 1     # (installed since the last rehash)
   local -i _axle_fix_limit=$(( ${#w} >= 5 ? 3 : ${#w} == 4 ? 2 : 1 ))
   _axle_fix_mine
-  _axle_fix_closest $w $reply || _axle_fix_closest $w ${(k)commands} || return 1
+  if ! _axle_fix_closest $w $reply; then
+    # A real command that isn't installed (rg: ripgrep) isn't a typo: it runs, and its
+    # "no such command" says what provides it.
+    _axle_fix_provider $w && return 1
+    _axle_fix_closest $w ${(k)commands} || return 1
+  fi
   # (two letters are too few to be sure of one that deletes things: rn is never rm)
   (( ${#w} < 3 )) && [[ $REPLY == ${~_axle_fix_risky} ]] && return 1
   _axle_fix_exists $REPLY

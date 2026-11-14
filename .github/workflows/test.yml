@@ -1,7 +1,10 @@
 name: tests
 
+# On pushes to branches and on pull requests. Not again for a tag: it points at a commit
+# that was already tested when it was pushed (a release is tagged once that's green).
 on:
   push:
+    branches: ['**']
   pull_request:
 
 jobs:
