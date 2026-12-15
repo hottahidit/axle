@@ -74,7 +74,7 @@ $ axle doctor --startup
   instead of replacing it silently.
 - **Done when:** answers in under 30 ms from the database; installs nothing itself.
 
-### v0.3.6 · Your week, and Know your shell finished
+### v0.3.6 · Your week, and Know your shell finished · done
 
 - `axle stats --week`: time spent per project (from the history log: commands and the gaps
   between them), most-run and slowest commands, what failed most, compared with the week

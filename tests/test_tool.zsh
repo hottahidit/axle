@@ -69,6 +69,82 @@ test_stats_summarise() {
   assert_match "$out" '*100%  make test*' "fails most often"
 }
 
+# A history with known numbers, counted by hand (see the comments). Folders: shop (git),
+# shop/src, axle (pyproject.toml), gone/x (deleted: counted as the project "gone").
+_week_fixture() {
+  mkrepo $T/shop; mkdir -p $T/shop/src $T/axle; touch $T/axle/pyproject.toml
+  local -i N=$EPOCHSECONDS
+  mkdir -p ${_axle_hist_file:h}
+  # _rec <seconds ago> <exit> <run time> <folder> <command>   (in the order they finished)
+  _rec() { print -r -- "$(( N - $1 ))"$'\t'$2$'\t'$3$'\t'$T/$4$'\t'$'\t'$5 >> $_axle_hist_file }
+  # The week before: shop 3600 + 18 (a 20-minute pause, then three runs at once) = 1.0 h.
+  _rec 691200 0 3600.00 shop 'vim app.py'
+  repeat 3 _rec 690000 0 18.00 shop 'npm test'
+  # This week. shop: 5400 + 200 (pause 180 s, counted) + 20 (pause 2380 s, not) + 120 + 30
+  # = 5770 s = 1.6 h. axle: 60 s. gone: 42 s. All together: 6120 s = 1.7 h.
+  _rec 3600 0 5400.00 shop 'vim app.py'
+  _rec 3550 0 60.00 axle 'pytest'
+  _rec 3400 0 20.00 shop 'make'
+  _rec 1000 1 20.00 shop/src 'make'
+  _rec 880 0 30.00 shop 'make'
+  _rec 850 0 0.10 shop 'ls'
+  _rec 500 2 42.00 gone/x 'npm test'
+  _rec 500 2 42.00 gone/x 'npm test'
+  _rec 500 0 42.00 gone/x 'npm test'
+}
+
+test_stats_week_matches_a_hand_count() {
+  load_tool; _week_fixture
+  local out=$(_axle_cmd_stats --week 2>&1)
+  assert_contains "$out" "9 commands (was 4), 1.7 h active (was 1.0 h), 33% failed (was 0%)" "totals"
+  assert_match "$out" '*time per project
+    shop  *1.6 h  was 1.0 h
+    axle  *1 min  new
+    gone  *1 min  new*' "time per project"
+  assert_match "$out" '*make  *new*' "most run: new this week"
+  assert_match "$out" '*npm test  *was 3*' "most run: compared"
+  assert_match "$out" '*42.0s  npm test  *up from 18.0s*' "slower than the week before"
+  assert_match "$out" '*23.3s  make
+*' "nothing to compare: nothing after it"
+  assert_match "$out" '*67%  npm test  \(2 of 3\)  *was 0%*' "fails most often"
+  assert_not_match "$out" '*[0-9]s  vim app.py*' "run fewer than 3 times: not among the slowest"
+}
+
+test_stats_project() {
+  load_tool; _week_fixture
+  # shop over both weeks: 5 + 4 commands, 5770 + 3618 s, 1 failed.
+  local out=$(_axle_cmd_stats --project shop 2>&1)
+  assert_contains "$out" "axle stats · shop" "named"
+  assert_contains "$out" "9 commands, 2.6 h active, 11% failed" "totals"
+  assert_match "$out" '*this week  *1.6 h  █*' "this week"
+  assert_match "$out" '*a week ago  *1.0 h  █*' "the week before"
+  assert_eq "$(cd $T/shop/src && _axle_cmd_stats --project 2>&1 | head -1)" "$(_axle_cmd_stats --project sho 2>&1 | head -1)" \
+    "no name: the project you're in; part of a name works"
+  assert_contains "$(_axle_cmd_stats --project gone 2>&1)" "3 commands" "a deleted folder's project"
+  assert_contains "$(_axle_cmd_stats --project nope 2>&1)" "no project called 'nope'" "unknown"
+  assert_contains "$(cd $T && _axle_cmd_stats --project 2>&1)" "not in a project here" "outside any project"
+  _axle_cmd_stats --days x >/dev/null 2>&1 && fail "--days takes a number"
+  return 0
+}
+
+test_weekly_line_shows_once() {
+  load_tool
+  mkdir -p ${_axle_hist_file:h}
+  print -r -- "$(( EPOCHSECONDS - 3 * 86400 ))"$'\t0\t1.00\t'$T$'\t\tls' > $_axle_hist_file
+  _axle_weekly_prompt
+  [[ $functions[_axle_weekly_check] == *_axle_lazy_load* ]] || fail "off by default: nothing loaded"
+  AXLE_WEEKLY=1
+  assert_eq "$(_axle_weekly_prompt 2>&1)" "" "not a week of history yet"
+  rm -f $_axle_hist_file; _week_fixture
+  _axle_weekly_next=0
+  _axle_weekly_prompt > $T/out 2>&1
+  nocolor "$(<$T/out)"
+  assert_eq "$REPLY" "Last week: 9 commands, most time in shop (1.6 h); npm test got 2× slower. axle stats --week" "the line"
+  assert_eq "$(_axle_weekly_prompt 2>&1)" "" "once"
+  _axle_weekly_next=0                                     # (another shell)
+  assert_eq "$(_axle_weekly_prompt 2>&1)" "" "once across shells"
+}
+
 test_drops() {
   load_theme
   local D=$ROOT/tools/axle-drop

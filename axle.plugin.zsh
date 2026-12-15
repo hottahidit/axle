@@ -26,10 +26,11 @@ source "$AXLE_ROOT/lib/common.zsh"
 _axle_load_config
 source "$AXLE_ROOT/core/events.zsh"
 # The tool's commands; their code (core/commands.zsh) loads when first used.
-_axle_lazy core/commands.zsh _axle_cmd_history _axle_cmd_stats _axle_cmd_doctor _axle_cmd_module _axle_cmd_drop
+_axle_lazy core/commands.zsh _axle_cmd_history _axle_cmd_doctor _axle_cmd_module _axle_cmd_drop
+_axle_lazy lib/stats.zsh _axle_cmd_stats _axle_weekly_check _axle_stats_map _axle_stats_awk
 _axle_lazy core/startup.zsh _axle_cmd_startup
 axle_command history _axle_cmd_history tool 'history [n]'          'recent commands: when, outcome, time, folder'
-axle_command stats   _axle_cmd_stats   tool 'stats [--here] [--days N]' 'what you run, what is slow, what fails'
+axle_command stats   _axle_cmd_stats   tool 'stats [--week|--project]' 'what you run, what is slow, what fails, where time goes'
 axle_command doctor  _axle_cmd_doctor  tool 'doctor [--startup]'   'check the setup; --startup: why it starts slowly'
 axle_command module  _axle_cmd_module  tool 'module [on|off <name>]'  'list modules, or switch one on or off'
 axle_command hook    _axle_hook_cmd    tool 'hook <event> <fn>'    'run a function on shell events'
@@ -63,6 +64,15 @@ _axle_lazy lib/rank.zsh _axle_jump_load _axle_jump_rank
 
 # The tool's hooks run first, so a hook can feed a prompt segment before it's drawn.
 precmd_functions=(_axt_precmd ${precmd_functions:#_axt_precmd})
+
+# The weekly line (AXLE_WEEKLY=1, off by default): before a prompt, only a comparison until
+# it's due; then lib/stats.zsh decides (once every 7 days, across all shells).
+typeset -gi _axle_weekly_next=0
+_axle_weekly_prompt() {
+  (( ${AXLE_WEEKLY:-0} == 1 && EPOCHSECONDS >= _axle_weekly_next )) && _axle_weekly_check
+  return 0
+}
+[[ -o interactive && -z $AXLE_PROFILING ]] && add-zsh-hook precmd _axle_weekly_prompt
 
 typeset -gi _axle_tool_loaded=1
 

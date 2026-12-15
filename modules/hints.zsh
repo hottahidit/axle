@@ -135,11 +135,14 @@ _axle_alias_candidates() {
   local -i n
   for cmd in "${(@f)$(command awk -F'\t' -v s=$since 'NF == 6 && $1 ~ /^[0-9]+$/ && $1 >= s && $2 == 0 { print $6 }' $_axle_hist_file 2>/dev/null)}"; do
     [[ $cmd == *(\\n|\;|\&\&|\|\||\||\$\(|\`)* ]] && continue        # (one simple command)
+    [[ $cmd == *[[:cntrl:]]* ]] && continue      # (nothing hidden in what you're shown to save)
     w=(${(z)cmd})
     (( ${+aliases[$w[1]]} )) && continue
     for (( n = 2; n <= ${#w} && n <= 5; n++ )); do
       local pre=${(j: :)w[1,n]}
-      (( ${#pre} >= 12 )) && (( count[$pre]++ ))
+      # (Never count[$pre]++ in (( )): a key inside arithmetic is expanded again, and this
+      # one is history text.)
+      (( ${#pre} >= 12 )) && count[$pre]=$(( ${count[$pre]:-0} + 1 ))
     done
   done
   local -a scored=()

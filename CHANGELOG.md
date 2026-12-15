@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.6 - Your week
+
+- `axle stats --week`: the last 7 days, compared with the 7 before: time per project, most-run
+  and slowest commands, what failed most (`npm test  42.0s  up from 18.0s`).
+- `axle stats --project [name]`: one project, week by week (no name: the one you're in).
+  Time in a project is run time plus pauses under 10 minutes; two shells at once count once.
+- The weekly line, `AXLE_WEEKLY=1` (off by default): once a week, one line before the prompt
+  with last week in short. Before that it costs one comparison per prompt.
+- `axle stats` adds time per project. Its code moved to `lib/stats.zsh`.
+- Wizard: asks about a missing command (`AXLE_FIX_NOTFOUND`) and the weekly line; its step
+  count now includes the `fix` question ("step 5 of 4" before).
+- Tab completes `axle stats --week`, `--project` and your project names.
+- Security review of everything that reads `~/.zshrc`, history or package databases. Fixed:
+  a crafted line in the history log could run a command through `axle alias suggest` (a key
+  counted inside arithmetic) or Ctrl-R (an empty field shifted text into arithmetic); control
+  characters from history and folder names reached the terminal in `axle history` / `stats`
+  (now shown as `?`); `axle doctor --startup` checks the numbers it reads from its trace.
+
 ## 0.3.5 - Command not found
 
 - A command that isn't installed: its "no such command" says what provides it, and Esc Esc /

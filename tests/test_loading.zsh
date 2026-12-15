@@ -54,6 +54,27 @@ test_rarely_used_parts_load_on_first_use() {
   (( ${+_axle_settings} )) || fail "and stays loaded"
 }
 
+test_wizard_counts_its_steps_and_saves_the_weekly_line() {
+  load_tool
+  source $ROOT/lib/configure.zsh </dev/null >/dev/null 2>&1      # defines; stops (no terminal)
+  _cf_theme=0 _cf_tool=1
+  local -i asked=0
+  local mods
+  # Every question is counted ahead ("step 3 of 7"), whichever modules are chosen.
+  for mods in 'suggest highlight upsearch jump search env fix hints' 'jump' 'fix run env suggest'; do
+    _cf=() asked=0
+    _cf_toggle() { (( asked++ )); _cf[$2]=$mods }
+    _cf_ask()    { (( asked++ )); _cf[$2]=$3 }
+    _cf_recount; _cf_tool_steps; _cf_recount
+    assert_eq $asked $_cf_total "steps for: $mods"
+  done
+  _cf=(modules 'fix' fix_correct 1 fix_notfound 0 weekly 1)
+  _cf_write
+  local cfg=$(<$AXLE_CONFIG)
+  assert_contains "$cfg" 'AXLE_WEEKLY=1' "the weekly line"
+  assert_contains "$cfg" 'AXLE_FIX_NOTFOUND=0' "the command-not-found answer"
+}
+
 test_lib_command_loads_once() {
   load_tool
   functions[_axle_cmd_version]='print marked'

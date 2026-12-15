@@ -86,7 +86,7 @@ axle preview        # view and test every state of the prompt
 axle variant axon   # switch variant (nox / axon)
 axle jump api       # (or just `j api`) go to the folder you mean
 axle history        # recent commands: when, outcome, run time, folder
-axle stats          # what you run, what's slow, what fails, where you work
+axle stats          # what you run, what's slow, what fails, where your time goes
 axle doctor         # check the setup
 axle module         # list modules; `axle module off env` / `on env`
 axle update         # git pull, then reload (--check: only say what's new)
@@ -449,8 +449,9 @@ AXLE_AXON_CHAR='$'                                     # prompt character (AXLE_
 `axle configure` asks about whatever is installed. For Benzene: icons, variant, colours, prompt
 character, past commands, and the variant's own options (alarms, clock and AI dots for NoxA;
 the run-time threshold for AxoN), each drawn as a live preview with the real prompt code. For the
-tool: which modules to switch on, how many options the Ctrl-N list shows, and whether venv switches are
-announced. It saves to `~/.config/axle/config.zsh` (loaded after `~/.zshrc`, so it wins),
+tool: which modules to switch on, how many options the Ctrl-N list shows, whether venv switches are
+announced, what happens with a mistyped or missing command, and the weekly line (off unless you
+switch it on). It saves to `~/.config/axle/config.zsh` (loaded after `~/.zshrc`, so it wins),
 replacing only the settings it asked about, and tells you which `AXLE_*` lines in `~/.zshrc`
 it now overrides. `install.sh` starts it for you when the tool is installed.
 
@@ -772,7 +773,19 @@ project launcher that never got past its README; this is that idea, grown up ins
 
 - `axle history [n]`: recent commands with when they ran, ✓/✗ and exit code, run time and folder.
 - `axle stats [--here] [--days N]`: most-used programs, slowest commands, what fails most often,
-  busiest folders; `--here` for just this project.
+  time per project, busiest folders; `--here` for just this folder and below.
+- `axle stats --week`: the last 7 days, compared with the 7 before: time per project, most-run
+  and slowest commands, what failed most (`npm test  42.0s  up from 18.0s`).
+- `axle stats --project [name]`: one project, week by week (no name: the one you're in; part of
+  a name, or its folder, works too).
+- `AXLE_WEEKLY=1` (off by default; `axle configure` asks): once a week, one line before the
+  prompt, in whichever shell gets there first:
+  `Last week: 1,240 commands, most time in shop (11 h); npm test got 2× slower. axle stats --week`
+
+Time in a project is counted from the history log: each command's run time, plus the pause before
+your next command there when it's under 10 minutes (longer is a break); two shells at once aren't
+counted twice. A project is the folder's project root (git, `pyproject.toml`, `package.json`, ...,
+as for `axle run`); a folder that's been deleted counts under its own name.
 - `axle doctor`: checks zsh and git versions, what's loaded, plugin conflicts, 24-bit colour,
   Nerd Font, tmux, the history file, config overrides and how fast the prompt draws, with a fix
   for anything that's off.

@@ -28,15 +28,19 @@ _axle_ago() {
 # the rest of the shell history.
 _axle_sr_load() {
   _axle_sr_all=() _axle_sr_here=() _axle_sr_ok=() _axle_sr_info=()
-  local last ex dir here cmd
+  local last ex dir here cmd line
+  local -a f
   if [[ -r $_axle_hist_file ]]; then
     command awk -F'\t' -v pwd="$PWD" '
       NF == 6 && $1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ { at[$6] = NR; t[$6] = $1; x[$6] = $2; d[$6] = $4; if ($4 == pwd) h[$6] = 1 }
       END { for (c in at) byline[at[c]] = c
             for (i = NR; i > 0; i--) if (i in byline) { c = byline[i]
               print t[c] "\t" x[c] "\t" d[c] "\t" (c in h) "\t" c } }' $_axle_hist_file |
-    while IFS=$'\t' read -r last ex dir here cmd; do
-      cmd=${cmd//\\n/$'\n'}
+    while IFS= read -r line; do
+      # (Split on every tab: read would merge empty fields, and shift text into $here.)
+      f=("${(@ps:\t:)line}")
+      (( ${#f} == 5 )) && [[ $f[1] == <-> && $f[2] == <-> && $f[4] == [01] ]] || continue
+      last=$f[1] ex=$f[2] dir=$f[3] here=$f[4] cmd=${f[5]//\\n/$'\n'}
       _axle_sr_all+=("$cmd")
       _axle_sr_info[$cmd]="$last"$'\t'"$ex"$'\t'"$dir"
       (( here )) && _axle_sr_here+=("$cmd")

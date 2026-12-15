@@ -26,9 +26,10 @@ _cf_recount() {
   fi
   if (( _cf_tool )); then
     local -a mods=(${=_cf[modules]:-$AXLE_MODULES})
-    (( _cf_total += 1 ))                          # which modules
+    (( _cf_total += 2 ))                          # which modules; the weekly line
     (( ${mods[(Ie)suggest]} )) && (( _cf_total += 1 ))
     (( ${mods[(Ie)env]} )) && (( _cf_total += 1 ))
+    (( ${mods[(Ie)fix]} )) && (( _cf_total += 2 ))
     (( ${mods[(Ie)run]} )) && (( _cf_total += 2 ))
   fi
 }
@@ -201,7 +202,7 @@ _cf_theme_steps() {
 }
 
 _cf_tool_steps() {
-  _cf_toggle "Which axle modules?" modules "${AXLE_MODULES:-suggest highlight upsearch jump search env fix run}" \
+  _cf_toggle "Which axle modules?" modules "${AXLE_MODULES:-suggest highlight upsearch jump search env fix hints}" \
     "suggest:grey suggestions as you type (Ctrl-N lists the alternatives)" \
     "highlight:syntax highlighting: green commands, red typos, coloured strings and options" \
     "upsearch:type part of a command, then ↑/↓ walks through history lines with it" \
@@ -228,6 +229,11 @@ _cf_tool_steps() {
     _cf_note='For example, Enter on "ckear": ckear isn'"'"'t a command: run clear? (Y/n). n runs it as typed.'
     _cf_ask "When you run a command that doesn't exist, but one close to it does…" fix_correct ${AXLE_FIX_CORRECT:-1} \
       "Ask to run that one instead:1" "Just say so after it fails (Esc Esc fixes it):0"
+    _cf_note='For example: "✘ rg: no such command · ripgrep provides it: sudo apt install ripgrep".'
+    (( $+functions[command_not_found_handler] )) && [[ $functions[command_not_found_handler] != *_axle_fix_* ]] &&
+      _cf_note='Another tool already handles this in your shell; Axle leaves it in place either way.'
+    _cf_ask "When a command doesn't exist at all…" fix_notfound ${AXLE_FIX_NOTFOUND:-1} \
+      "Say so, with what you probably meant or which package provides it:1" "Leave it to zsh:0"
   fi
   if (( ${mods[(Ie)run]} )); then
     _cf_note='Servers run in the background and show in the prompt: ⚡ shop :8000.'
@@ -237,6 +243,9 @@ _cf_tool_steps() {
     _cf_ask "A desktop notification when a server…" run_notify ${AXLE_RUN_NOTIFY:-off} \
       "Never:off" "Crashes:crash" "Crashes, or is ready:all"
   fi
+  _cf_note='For example: "Last week: 1,240 commands, most time in shop (11 h); npm test got 2× slower."'
+  _cf_ask "Once a week, a line before the prompt with last week in short?" weekly ${AXLE_WEEKLY:-0} \
+    "No (axle stats --week shows it any time):0" "Yes, once a week:1"
 }
 
 # --- saving -----------------------------------------------------------------------
@@ -258,14 +267,16 @@ _cf_write() {
     fi
   fi
   if (( _cf_tool )); then
-    keys+=(AXLE_MODULES AXLE_SUGGEST AXLE_SUGGEST_LIST AXLE_ENV_QUIET AXLE_FIX_CORRECT AXLE_RUN_ON_EXIT
-           AXLE_RUN_NOTIFY)
+    keys+=(AXLE_MODULES AXLE_SUGGEST AXLE_SUGGEST_LIST AXLE_ENV_QUIET AXLE_FIX_CORRECT AXLE_FIX_NOTFOUND
+           AXLE_RUN_ON_EXIT AXLE_RUN_NOTIFY AXLE_WEEKLY)
     ours+=("# axle" "AXLE_MODULES=($_cf[modules])")
     [[ -n $_cf[suggest_list] ]] && ours+=("AXLE_SUGGEST_LIST=$_cf[suggest_list]")
     [[ -n $_cf[env_quiet] ]] && ours+=("AXLE_ENV_QUIET=$_cf[env_quiet]")
     [[ -n $_cf[fix_correct] ]] && ours+=("AXLE_FIX_CORRECT=$_cf[fix_correct]")
+    [[ -n $_cf[fix_notfound] ]] && ours+=("AXLE_FIX_NOTFOUND=$_cf[fix_notfound]")
     [[ -n $_cf[run_on_exit] ]] && ours+=("AXLE_RUN_ON_EXIT=$_cf[run_on_exit]")
     [[ -n $_cf[run_notify] ]] && ours+=("AXLE_RUN_NOTIFY=$_cf[run_notify]")
+    [[ -n $_cf[weekly] ]] && ours+=("AXLE_WEEKLY=$_cf[weekly]              # the weekly line")
   fi
   # Keep everything else already in the file (settings for the other part, your edits).
   local -a kept=() line
@@ -316,6 +327,7 @@ _cf_main() {
     print -r -- "  axle modules: ${_cf[modules]:-none}"
     [[ -n $_cf[suggest_list] ]] && print -r -- "  Ctrl-N list:  up to $_cf[suggest_list]"
     [[ -n $_cf[env_quiet] ]] && print -r -- "  venv switch:  ${${_cf[env_quiet]:#1}:+announced}${${(M)_cf[env_quiet]:#1}:+silent}"
+    [[ -n $_cf[weekly] ]] && print -r -- "  weekly line:  ${${(M)_cf[weekly]:#1}:+on}${${_cf[weekly]:#1}:+off}"
   fi
   print
   print -rn -- " Save to ${_cf_file/#$HOME/~}? [Enter] save  [q] cancel: "

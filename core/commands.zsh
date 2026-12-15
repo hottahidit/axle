@@ -1,4 +1,4 @@
-# The axle tool's own commands: history, stats, doctor, update, module, hook, drop.
+# The axle tool's own commands: history, doctor, update, module, hook, drop.
 
 # --- history --------------------------------------------------------------------
 
@@ -16,65 +16,13 @@ _axle_cmd_history() {
     local mark="%F{${_axle_c[ok]:-green}}✓%f   "
     (( f[2] )) && mark="%F{${_axle_c[error]:-red}}✗${(r:3:)f[2]}%f"
     _axle_fmt_duration $f[3]
-    _axle_printp "%F{$muted}$when%f $mark ${(l:6:)REPLY}  %F{${_axle_c[path]:-blue}}${(r:22:)${${f[4]/#$HOME/~}//\%/%%}[-22,-1]}%f ${${f[6]//\\n/ ⏎ }//\%/%%}"
+    # (Outside text: control characters shown as ?, cut before % is doubled.)
+    local d=${(r:22:)${${f[4]/#$HOME/~}//[[:cntrl:]]/?}[-22,-1]} c=${${f[6]//\\n/ ⏎ }//[[:cntrl:]]/?}
+    _axle_printp "%F{$muted}$when%f $mark ${(l:6:)REPLY}  %F{${_axle_c[path]:-blue}}${d//\%/%%}%f ${c//\%/%%}"
   done
 }
 
-# --- stats ----------------------------------------------------------------------
-
-# `axle stats [--here] [--days N]`: what you run, what's slow, what fails, where you work.
-_axle_cmd_stats() {
-  local here='' days=0
-  while (( $# )); do
-    case $1 in
-      --here) here=$PWD ;;
-      --days) days=${2:?--days needs a number}; shift ;;
-      *) print -u2 "usage: axle stats [--here] [--days N]"; return 1 ;;
-    esac
-    shift
-  done
-  [[ -r $_axle_hist_file ]] || { print -r -- "axle: no commands recorded yet"; return }
-  local -i since=0
-  (( days > 0 )) && since=$(( EPOCHSECONDS - days * 86400 ))
-  local h=${_axle_c[accent]:-magenta} m=${_axle_c[muted]:-244} bad=${_axle_c[error]:-red}
-  local scope='all folders'; [[ -n $here ]] && scope=${here/#$HOME/~}
-  _axle_printp "%B%F{$h}axle stats%f%b %F{$m}· $scope${${days:#0}:+ · last $days days}%f"
-  command awk -F'\t' -v since=$since -v here="$here" -v home="$HOME" '
-    function short(d) { return index(d, home) == 1 ? "~" substr(d, length(home) + 1) : d }
-    function trim(s, w) { return length(s) > w ? substr(s, 1, w - 1) "…" : s }
-    NF == 6 && $1 >= since && (here == "" || $4 == here || index($4, here "/") == 1) {
-      n++; secs += $3; if ($2 != 0 && $2 != 130) fails++
-      split($6, w, " "); prog[w[1]]++
-      runs[$6]++; time[$6] += $3; if ($2 != 0 && $2 != 130) failed[$6]++
-      dirs[$4]++
-    }
-    function top(arr, k,   i, j, best, bk, out) {
-      for (i = 1; i <= k; i++) {
-        best = -1; bk = ""
-        for (j in arr) if (!(j in out) && arr[j] > best) { best = arr[j]; bk = j }
-        if (bk == "") break
-        out[bk] = 1; order[i] = bk
-      }
-      return i - 1
-    }
-    END {
-      if (!n) { print "  nothing recorded in this range"; exit }
-      printf "  %d commands, %.0f%% failed, %.1f h spent running them\n\n", n, 100 * fails / n, secs / 3600
-      k = top(prog, 8); printf "  most used programs\n"
-      for (i = 1; i <= k; i++) printf "    %6d  %s\n", prog[order[i]], order[i]
-      for (c in runs) if (runs[c] >= 3) avg[c] = time[c] / runs[c]
-      k = top(avg, 5); printf "\n  slowest (average, run 3+ times)\n"
-      for (i = 1; i <= k; i++) printf "    %6.1fs  %s\n", avg[order[i]], trim(order[i], 60)
-      for (c in failed) if (runs[c] >= 3) rate[c] = failed[c] / runs[c]
-      k = top(rate, 5); printf "\n  fails most often (run 3+ times)\n"
-      if (!k) print "    nothing fails repeatedly"
-      for (i = 1; i <= k; i++) printf "    %5.0f%%  %s  (%d of %d)\n", 100 * rate[order[i]], trim(order[i], 50), failed[order[i]], runs[order[i]]
-      if (here == "") {
-        k = top(dirs, 5); printf "\n  busiest folders\n"
-        for (i = 1; i <= k; i++) printf "    %6d  %s\n", dirs[order[i]], short(order[i])
-      }
-    }' $_axle_hist_file
-}
+# (stats: lib/stats.zsh)
 
 # --- doctor ---------------------------------------------------------------------
 

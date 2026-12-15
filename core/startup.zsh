@@ -318,6 +318,8 @@ _axle_su_report() {
     for line2 in ${(M)sum:#P *}; do
       rest=${line2#P }; gap=${rest%% *}; rest=${rest#* }; pl=${rest%% *}; rest=${rest#* }
       fw=${rest#* }; rest=${rest%% *}
+      # (Numbers from a trace that your setup's own output can share: checked before use.)
+      [[ $pl == <-> && $rest == <-> && $gap == <->(|.<->) ]] || continue
       [[ ${rclines[rest]} == *('$('|'`')* ]] || continue
       srcw=${${rclines[rest]##[[:space:]]#}%%[[:space:]]*}
       [[ $fw == $srcw ]] || continue

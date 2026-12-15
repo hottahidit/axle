@@ -75,7 +75,12 @@ _axle_complete() {
       esac ;;
     stats)
       [[ $words[CURRENT-1] == --days ]] && { _message 'number of days'; return }
-      compadd -- --here --days ;;
+      if [[ $words[CURRENT-1] == --project ]]; then
+        # (The projects you worked in over the last 90 days.)
+        local -a names=(${(u)${${(f)"$(_axle_stats_map $(( EPOCHSECONDS - 90 * 86400 )))"}#*$'\t'}:#})
+        compadd -- ${names:t}; _directories; return
+      fi
+      compadd -- --here --days --week --project ;;
     alias)
       if (( CURRENT == 3 )); then
         _values action 'suggest[aliases for what you type often]' 'ls[the ones Axle saved]' 'rm[remove one]'
