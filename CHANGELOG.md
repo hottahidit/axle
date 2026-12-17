@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.7.1 - CI fixes
+
+- `axle stats --project` found nothing for a project reached another way than the history
+  has it (a symlink; on macOS, `/var` is `/private/var`): it now matches the same folder.
+  This failed v0.3.6's tests on macOS.
+- Tests: the Tab menu's tests wait for each setup line and read the shell's output in
+  between (on macOS's small terminal buffer, both sides could wait on each other for
+  good); CI jobs stop after 30 minutes instead of hanging for hours.
+
 ## 0.3.7 - Fuzzy Tab completion
 
 - New module `find`, on by default: Tab shows zsh's own completions in a menu under the line

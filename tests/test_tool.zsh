@@ -295,3 +295,13 @@ test_suggest_partial_accept_stops_at_slashes() {
   _part 'ls' 'ls -la';                     assert_eq "$REPLY" 'ls -la' "an option, as before"
   _part 'open ' 'open https://example.com/a'; assert_eq "$REPLY" 'open https://' "a URL's //, together"
 }
+
+test_stats_project_through_a_symlink() {
+  # The log has the path one way, the folder is reached another (macOS: /var is /private/var).
+  load_tool; _week_fixture
+  ln -s $T $T/../alias-of-work
+  local out=$(cd $T/../alias-of-work/shop && _axle_cmd_stats --project 2>&1)
+  assert_contains "$out" "9 commands" "from the other path, the same project"
+  out=$(cd $T/../alias-of-work && _axle_cmd_stats --project shop 2>&1)
+  assert_contains "$out" "9 commands" "a folder named from the other path"
+}

@@ -255,6 +255,16 @@ _axle_cmd_stats() {
   print -r -- $map | _axle_stats_awk $mode $since "$here" "$want"
 }
 
+# The log's own spelling of the root in REPLY, when they're the same folder reached another
+# way (a symlink; macOS's /var is /private/var): the log has the path as it was typed.
+_axle_stats_same() {
+  local r
+  (( ${roots[(Ie)$REPLY]} )) && return
+  for r in $roots; do
+    [[ -d $r && ${r:A} == ${REPLY:A} ]] && { REPLY=$r; return }
+  done
+}
+
 # Which project `--project [name]` means (REPLY = its root): a folder, a project's name (or
 # part of it) from the log, or the project you're in.
 _axle_stats_find() {
@@ -262,13 +272,13 @@ _axle_stats_find() {
   local name=$1
   local -a roots=(${(u)${${(f)2}#*$'\t'}:#}) hits
   if [[ -z $name ]]; then
-    _axle_project_root && { REPLY=$reply[1]; return 0 }
+    _axle_project_root && { REPLY=$reply[1]; _axle_stats_same; return 0 }
     print -u2 -r -- "axle stats: not in a project here; axle stats --project <name>"
     return 1
   fi
   if [[ -d $name ]]; then
     _axle_stats_root ${name:a}
-    [[ -n $REPLY ]] && return 0
+    [[ -n $REPLY ]] && { _axle_stats_same; return 0 }
   fi
   hits=(${(M)roots:#*/(#i)${(b)name}})
   (( ${#hits} )) || hits=(${(M)roots:#*/[^/]#(#i)${(b)name}[^/]#})

@@ -11,17 +11,25 @@ _tab_start() {
   : > $T/trace
   typeset -gi _tn=0
   zpty tb "HOME=$HOME XDG_DATA_HOME=$XDG_DATA_HOME XDG_CACHE_HOME=$XDG_CACHE_HOME HISTFILE=$T/hist TERM=xterm zsh -f -i"
-  zpty -w tb "PS1='> '; cd $T/w; autoload -Uz compinit; compinit -u -D; ${1:-:}"
-  zpty -w tb "AXLE_MODULES=(${AXLE_TEST_MODULES:-find}); source $ROOT/axle.plugin.zsh; _axle_tab_trace=$T/trace; ${2:-:}"
-  zpty -w tb "_t() { print -r -- \"LINE[\$BUFFER]\" >> $T/trace; : > $T/done.\$1 }; for i in {1..30}; do eval \"_t\$i() { _t \$i }\"; zle -N _t\$i; bindkey \"^X\$i\" _t\$i; done"
-  zpty -w tb ": > $T/done.0"
-  _tab_wait 0
+  # Each line waited for, and the shell's output read meanwhile: on macOS the pty's buffer
+  # is small, and a shell that can't write its echo stops reading (both sides then wait).
+  _tab_cmd "PS1='> '; cd $T/w; autoload -Uz compinit; compinit -u -D; ${1:-:}" || return 1
+  _tab_cmd "AXLE_MODULES=(${AXLE_TEST_MODULES:-find}); source $ROOT/axle.plugin.zsh; _axle_tab_trace=$T/trace; ${2:-:}" || return 1
+  _tab_cmd "_t() { print -r -- \"LINE[\$BUFFER]\" >> $T/trace; : > $T/done.\$1 }" || return 1
+  _tab_cmd "for i in {1..30}; do eval \"_t\$i() { _t \$i }\"; zle -N _t\$i; bindkey \"^X\$i\" _t\$i; done" || return 1
+}
+typeset -gi _tab_setup=0
+_tab_cmd() {
+  _tab_drain
+  zpty -w tb "$1; : > $T/setup.$(( ++_tab_setup ))"
+  _tab_wait setup.$_tab_setup
 }
 _tab_drain() { local chunk; while zpty -rt tb chunk 2>/dev/null; do :; done }
-_tab_wait() {
+_tab_wait() {  # <n> (waits for $T/done.<n>) or setup.<n>
   local -i i
-  for i in {1..200}; do _tab_drain; [[ -e $T/done.$1 ]] && return 0; sleep 0.05; done
-  fail "no answer from the shell (step $1)"
+  local f=$T/done.$1; [[ $1 == setup.* ]] && f=$T/$1
+  for i in {1..400}; do _tab_drain; [[ -e $f ]] && return 0; sleep 0.05; done
+  fail "no answer from the shell (step $1)"; return 1
 }
 _line() { _tab_drain; zpty -n -w tb "$1"; (( ++_tn )); zpty -n -w tb $'\x18'$_tn; _tab_wait $_tn }
 _menu() {
@@ -38,7 +46,7 @@ _menu() {
   done
   fail "the menu didn't draw after ${(q+)1} (trace: ${(q+)"$(<$T/trace)"})"
 }
-_tab_end() { zpty -w tb $'\x15exit'; zpty -d tb 2>/dev/null; trace=("${(@f)$(<$T/trace)}") }
+_tab_end() { _tab_drain; zpty -n -w tb $'\x15exit\r'; _tab_drain; zpty -d tb 2>/dev/null; trace=("${(@f)$(<$T/trace)}") }
 
 test_tab_completes_one_directly_and_a_shared_start_first() {
   _tab_start 'tfb_fn() {}; tfa_fn() {}; alias tfa_al=true' || return 0
