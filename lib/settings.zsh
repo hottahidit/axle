@@ -18,7 +18,7 @@ typeset -gA _axle_settings=(
   # the prompt
   AXLE_VARIANT          'theme|choice:nox,axon|nox|which prompt: NoxA (two lines) or AxoN (one line)'
   AXLE_NERD_FONT        'theme|bool|0|Nerd Font icons instead of plain text'
-  AXLE_PALETTE          'theme|choice:mocha,classic|mocha|colours: Catppuccin Mocha (24-bit) or 256-colour'
+  AXLE_PALETTE          'theme|choice:mocha,macchiato,frappe,latte,tokyonight,gruvbox,rosepine,nord,classic|mocha|colours: a scheme (axle palette lists them) or classic 256-colour'
   AXLE_ICON_WIDTH       'theme|choice:,1,2||columns per Nerd Font icon (empty: asked from the terminal)'
   AXLE_PROMPT_CHAR      'theme|text||the prompt character (empty: the powerline arrow, or ▶)'
   AXLE_PROMPT_CHAR_VICMD 'theme|text||the prompt character in vi command mode'

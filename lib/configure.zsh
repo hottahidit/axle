@@ -14,6 +14,7 @@ typeset -g  _cf_file=${AXLE_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/axle/confi
 typeset -g  _cf_zshrc=${ZDOTDIR:-$HOME}/.zshrc     # (before the preview swaps HOME)
 typeset -gA _cf                                   # the choices so far
 typeset -g  _cf_note='' _cf_scenes=''
+typeset -gi _cf_past=0                            # the preview shows an earlier command too
 typeset -gi _cf_step=0 _cf_total=0
 
 _cf_muted() { _axle_printp "%F{${_axle_c[muted]:-244}}$1%f" }
@@ -50,7 +51,12 @@ _cf_apply() {
   AXLE_PALETTE=${_cf[palette]:-${AXLE_PALETTE:-mocha}}
   [[ -n $_cf[char] ]] && { AXLE_PROMPT_CHAR=$_cf[char]; AXLE_AXON_CHAR=$_cf[char] }
   AXLE_TRANSIENT=${_cf[transient]:-${AXLE_TRANSIENT:-1}}
-  AXLE_ALARMS=${_cf[alarms]:-${AXLE_ALARMS:-1}} AXLE_BUBBLES=${_cf[bubbles]:-${AXLE_BUBBLES:-1}}
+  if [[ -n $_cf[alarm] ]]; then                     # (the alarm question's "alarms bubbles")
+    AXLE_ALARMS=${_cf[alarm]% *} AXLE_BUBBLES=${_cf[alarm]#* }
+  else
+    AXLE_ALARMS=${AXLE_ALARMS:-1} AXLE_BUBBLES=${AXLE_BUBBLES:-1}
+  fi
+  (( ${+_cf[ai]} )) && AXLE_AI_STATUS=(${=_cf[ai]})
   AXLE_CLOCK=${_cf[clock]:-${AXLE_CLOCK:-1}}
   AXLE_AXON_SLOW=${_cf[slow]:-${AXLE_AXON_SLOW:-10}}
   _axle_load_variant $AXLE_VARIANT >/dev/null
@@ -61,10 +67,22 @@ _cf_preview() {
   (( _cf_theme && $# )) || return 0
   _cf_apply
   print
-  local name
+  local name line
+  local -a out now
   for name; do
     _cf_muted "  ${_pv_titles[${_pv_names[(Ie)$name]}]}"
-    _pv_show $name 2>/dev/null | grep -v 'past:'
+    out=("${(@f)$(_pv_show $name 2>/dev/null)}")
+    now=(${out:#*past: *})
+    if (( _cf_past )); then
+      # An earlier command above the prompt, as it stays in scrollback: the compact line,
+      # or (kept full) the whole prompt again.
+      if (( AXLE_TRANSIENT )); then
+        line=${(M)out:#*past: *}; line=${line#*past: }; print -r -- ${line#$'\e'\[39m}
+      else
+        print -rl -- $now
+      fi
+    fi
+    print -rl -- $now
   done
 }
 
@@ -104,7 +122,7 @@ _cf_ask() {
   done
   print -n '\e[?25h'
   _cf[$key]=${values[cur]}
-  _cf_note='' _cf_scenes=''
+  _cf_note='' _cf_scenes='' _cf_past=0
 }
 
 # Several on/off choices: _cf_toggle <title> <key> <"on names"> <name:description>...
@@ -163,8 +181,9 @@ _cf_theme_steps() {
   local -i axon=0; [[ $_cf[variant] == axon ]] && axon=1
 
   _cf_scenes='dirty prod'
-  _cf_ask "Colours?" palette ${AXLE_PALETTE:-mocha} \
-    "Catppuccin Mocha (24-bit):mocha" "Classic 256-colour:classic"
+  local -a pals=() ; local p
+  for p in $_axle_palette_names; do pals+=("$_axle_palette_desc[$p]:$p"); done
+  _cf_ask "Colours?" palette ${AXLE_PALETTE:-mocha} $pals
 
   _cf_scenes='clean failed'
   local -a chars=("❯ chevron:❯" "λ lambda:λ" "➜ arrow:➜" "\$ classic:\$")
@@ -173,7 +192,7 @@ _cf_theme_steps() {
   (( axon )) && defchar=${AXLE_AXON_CHAR:-\$}
   _cf_ask "Prompt character?" char $defchar $chars
 
-  _cf_scenes='failed'
+  _cf_scenes='failed' _cf_past=1
   local compact="Compact: time, folder, command:1"
   (( axon )) && compact="Compact: folder and command:1"
   _cf_ask "Past commands in scrollback?" transient ${AXLE_TRANSIENT:-1} $compact "Keep the full prompt:0"

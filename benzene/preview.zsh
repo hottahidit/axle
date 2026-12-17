@@ -249,7 +249,7 @@ _pv_interactive() {
       v) [[ ${AXLE_VARIANT:-nox} == nox ]] && AXLE_VARIANT=axon || AXLE_VARIANT=nox; _pv_reload ;;
       e) (( _pv_expanded ^= 1 )) ;;
       i) (( AXLE_NERD_FONT ^= 1 )); _pv_reload ;;
-      c) [[ $AXLE_PALETTE == classic ]] && AXLE_PALETTE=mocha || AXLE_PALETTE=classic; _axle_load_palette ;;
+      c) AXLE_PALETTE=${_axle_palette_names[${_axle_palette_names[(Ie)${AXLE_PALETTE:-mocha}]} % ${#_axle_palette_names} + 1]}; _axle_load_palette ;;   # (the next scheme)
       '[') (( _pv_width = (_pv_width ? _pv_width : COLUMNS) - 5, _pv_width < 30 && (_pv_width = 30) )) ;;
       ']') (( _pv_width = (_pv_width ? _pv_width : COLUMNS) + 5 )); (( _pv_width >= COLUMNS )) && _pv_width=0 ;;
       0) _pv_width=0 ;;

@@ -22,7 +22,8 @@ _axle_complete() {
       (( CURRENT == 3 )) && _values variant 'nox[NoxA: two lines, shows what is relevant]' \
         'axon[AxoN: one quiet line]' ;;
     palette)
-      (( CURRENT == 3 )) && _values palette 'mocha[Catppuccin Mocha, 24-bit]' 'classic[256 colours]' ;;
+      local p; local -a pals=(); for p in $_axle_palette_names; do pals+=("${p}[${_axle_palette_desc[$p]}]"); done
+      (( CURRENT == 3 )) && _values palette $pals ;;
     module)
       if (( CURRENT == 3 )); then
         _values action 'ls[list modules]' 'on[switch one on]' 'off[switch one off]'

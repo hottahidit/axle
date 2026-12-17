@@ -87,3 +87,64 @@ test_compact_past_line_has_time_and_folder() {
   plain "$REPLY"
   assert_match "$REPLY" '[0-9][0-9]:[0-9][0-9]:[0-9][0-9] *' "starts with the time"
 }
+
+test_palettes_have_every_colour() {
+  setopt extendedglob
+  load_theme
+  local p name
+  local -a want=(${(ko)_axle_mocha}) roles
+  _axle_load_palette; roles=(${(ko)_axle_c})
+  source $ROOT/benzene/palettes.zsh
+  for p in ${_axle_palette_names:#(mocha|classic)}; do
+    (( ${(P)+${:-_axle_pal_$p}} )) || fail "no table for $p"
+    local -A t=("${(@Pkv)${:-_axle_pal_$p}}")
+    local -a got=(${(ko)t})
+    assert_eq "$got" "$want" "$p has the same colour names as mocha"
+    for name in $want; do
+      [[ $t[$name] == \#[0-9a-f](#c6) ]] || fail "$p: $name isn't #rrggbb"
+    done
+    AXLE_PALETTE=$p; _axle_load_palette
+    assert_eq "$AXLE_PALETTE" $p "$p is used"
+    got=(${(ko)_axle_c})
+    assert_eq "$got" "$roles" "$p gives every role"
+  done
+  # The setting offers exactly these; an unknown one is refused and nothing changes.
+  [[ $_axle_settings[AXLE_PALETTE] == *"choice:${(j:,:)_axle_palette_names}|"* ]] 2>/dev/null ||
+    { axle config get AXLE_PALETTE >/dev/null; [[ $_axle_settings[AXLE_PALETTE] == *"choice:${(j:,:)_axle_palette_names}|"* ]] } ||
+    fail "the setting's choices aren't the palette list"
+  AXLE_PALETTE=nord; _axle_load_palette
+  axle palette nosuch 2>/dev/null && fail "an unknown palette is refused"
+  assert_eq "$AXLE_PALETTE" nord "and the palette stays"
+  AXLE_PALETTE=nosuch; _axle_load_palette 2>/dev/null
+  assert_eq "$AXLE_PALETTE" mocha "an unknown one in the config: mocha"
+}
+
+test_configure_preview_follows_each_choice() {
+  # The wizard's preview draws the highlighted option, not the one you had (alarm style,
+  # AI dots, past commands, prompt character, colours).
+  load_theme
+  sed '/^trap _pv_cleanup EXIT$/d; /^_cf_main "\$@"$/d' $ROOT/lib/configure.zsh > $T/cf.zsh
+  local out=$(
+    export FORCE_COLOR=1 COLUMNS=100
+    source $T/cf.zsh
+    _pv_setup >/dev/null 2>&1 || exit 1
+    show() { print -r -- "== $1"; _cf_preview ${=2} | sed -E 's/[0-9]{2}:[0-9]{2}(:[0-9]{2})?//g; s/ld [0-9.]+//g' }
+    _cf[nerd]=0
+    _cf[alarm]='1 0'; show alarm-blocks root;  _cf[alarm]='0 0'; show alarm-off root
+    _cf[ai]=claude;   show ai-one ai-down;     _cf[ai]='claude openai'; show ai-two ai-down
+    _cf_past=1
+    _cf[transient]=1; show past-compact failed; _cf[transient]=0; show past-full failed
+    _cf_past=0
+    _cf[char]=λ;      show char-lambda clean
+    _cf[palette]=mocha; show pal-mocha dirty;  _cf[palette]=nord; show pal-nord dirty
+    _pv_cleanup
+  )
+  local -A f; local part
+  for part in ${(s:== :)out}; do f[${part%%$'\n'*}]=${part#*$'\n'}; done
+  local a b
+  for a b in alarm-blocks alarm-off  ai-one ai-two  past-compact past-full  pal-mocha pal-nord; do
+    [[ -n $f[$a] ]] || fail "no preview for $a"
+    [[ $f[$a] != $f[$b] ]] || fail "the preview doesn't change between $a and $b"
+  done
+  assert_contains "$f[char-lambda]" "λ" "a chosen λ is drawn, not replaced"
+}

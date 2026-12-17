@@ -95,7 +95,8 @@
   (( AXLE_NERD_FONT )) && char=$'\ue0b0' vicmd=$'\ue0b1'
   # Earlier versions' defaults count as ours too, so `axle reload` in a shell started on
   # an older version updates them rather than mistaking them for your own choice.
-  local -a old_chars=(➜ $'\ue0b0' λ ◀ ▶ $'\ue0b2') old_vicmd=(◀ $'\ue0b2' $'\ue0b1' : $'\ue0b3')
+  # (Not ➜ or λ: once defaults, but `axle configure` offers them, so they're a choice now.)
+  local -a old_chars=($'\ue0b0' ◀ ▶ $'\ue0b2') old_vicmd=(◀ $'\ue0b2' $'\ue0b1' : $'\ue0b3')
   if [[ -z $AXLE_PROMPT_CHAR || $AXLE_PROMPT_CHAR == $_axle_auto_char ]] ||
      (( ${old_chars[(Ie)$AXLE_PROMPT_CHAR]} )); then
     typeset -g AXLE_PROMPT_CHAR=$char _axle_auto_char=$char
@@ -133,12 +134,21 @@ export VIRTUAL_ENV_DISABLE_PROMPT=1
 #   teal/flamingo/sapphire/...  languages, each its own
 #   overlay  quiet              separators, untracked, clock, protocol
 #
-# AXLE_PALETTE=mocha (default) is Catppuccin Mocha in 24-bit colour; AXLE_PALETTE=classic
-# uses the 256-colour palette. Override single roles with an associative array:
+# AXLE_PALETTE=mocha (default) is Catppuccin Mocha in 24-bit colour; macchiato, frappe,
+# latte (light), tokyonight, gruvbox, rosepine and nord are the same roles in those schemes
+# (benzene/palettes.zsh); classic uses the 256-colour palette. Override single roles:
 #   typeset -A AXLE_COLORS=(path '#74c7ec' accent '#f5c2e7')
 # Run `axle colors` to preview every role.
 
 : ${AXLE_PALETTE:=mocha}
+
+# The schemes, in the order they're offered, each with how it's described.
+typeset -ga _axle_palette_names=(mocha macchiato frappe latte tokyonight gruvbox rosepine nord classic)
+typeset -gA _axle_palette_desc=(
+  mocha 'Catppuccin Mocha'  macchiato 'Catppuccin Macchiato'  frappe 'Catppuccin Frappé'
+  latte 'Catppuccin Latte (light)'  tokyonight 'Tokyo Night'  gruvbox 'Gruvbox'
+  rosepine 'Rosé Pine'  nord 'Nord'  classic '256 colours'
+)
 
 # Catppuccin Mocha, https://catppuccin.com/palette
 typeset -gA _axle_mocha=(
@@ -168,6 +178,16 @@ _axle_load_palette() {
     )
   else
     local -A m=("${(@kv)_axle_mocha}")
+    if [[ $AXLE_PALETTE != mocha ]]; then
+      (( ${+_axle_pal_latte} )) || source $AXLE_ROOT/benzene/palettes.zsh
+      # (Only a name from the list reaches (P): any other text there could run.)
+      if (( ${_axle_palette_names[(Ie)$AXLE_PALETTE]} )); then
+        m=("${(@Pkv)${:-_axle_pal_$AXLE_PALETTE}}")
+      else
+        print -u2 -r -- "axle: no palette '$AXLE_PALETTE' (${_axle_palette_names}); using mocha"
+        AXLE_PALETTE=mocha
+      fi
+    fi
     _axle_c=(
       sep $m[surface2]  accent $m[mauve]  muted $m[overlay1]
       path $m[blue]  error $m[red]  ok $m[green]  warn $m[peach]

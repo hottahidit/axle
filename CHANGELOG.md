@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.8 - Colour schemes
+
+- `axle palette` lists the colour schemes and switches between them: besides Catppuccin
+  Mocha (the default) and classic, now Catppuccin Macchiato, Frappé and Latte (light),
+  Tokyo Night, Gruvbox, Rosé Pine and Nord. Every colour keeps its meaning in each (red: an
+  error, blue: where you are), from each scheme's own published colours. The schemes load
+  only when one is chosen.
+- `axle configure` offers them all, with the live preview; the preview's `c` key cycles
+  through them; Tab completes their names.
+- `axle configure`'s preview now draws the option you're on for every question. The alarm
+  style and AI status dots stayed on your current setting while you moved; the "past
+  commands" question showed the same thing for both answers (it now shows an earlier
+  command above the prompt, compact or kept in full); the prompt characters λ and ➜ were
+  replaced by ▶ (in the preview and after saving) as if they were old defaults.
+
 ## 0.3.7.1 - CI fixes
 
 - `axle stats --project` found nothing for a project reached another way than the history

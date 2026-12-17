@@ -13,7 +13,7 @@ typeset -gA _axle_cmd_help=(
   # the prompt
   variant $'Show or switch the prompt variant: nox (NoxA, two lines) or axon (AxoN,\none quiet line). Switches this shell only; to keep it: axle config set AXLE_VARIANT axon\n\n  axle variant\n  axle variant axon'
   preview $'Show the prompt in every state it handles, drawn in your terminal with your\nfont and settings. Keys switch variant, expanded view, icons, palette and width.\n\n  axle preview                     interactive\n  axle preview --all               print every state\n  axle preview --list              their names\n  axle preview failed prod         just these\n  axle preview --all --axon --expanded --nerd --width 80'
-  palette $'Show or switch the colours: mocha (Catppuccin Mocha, 24-bit) or classic\n(256 colours). Switches this shell only; to keep it: axle config set AXLE_PALETTE classic\n\n  axle palette\n  axle palette classic'
+  palette $'List the colour schemes, or switch to one: mocha (Catppuccin Mocha, the\ndefault), macchiato, frappe, latte (light), tokyonight, gruvbox, rosepine, nord, or\nclassic (256 colours). Every colour keeps its meaning in each. Switches this shell only;\nto keep it: axle config set AXLE_PALETTE nord\n\n  axle palette\n  axle palette nord'
   colors $'Every colour role, as a swatch with its value.\n\n  axle colors\n\nOverride one: typeset -A AXLE_COLORS=(path \'#74c7ec\')'
   segments $'Which segments are shown where, and every segment available.\n\n  axle segments'
   segment $'Your own prompt segments: a function that sets REPLY (empty = hidden).\n\n  weather() { axle_style sky "$(< ~/.cache/weather)" }\n  axle segment add weather weather right      left|right, optional priority\n  axle segment ls\n  axle segment rm weather'

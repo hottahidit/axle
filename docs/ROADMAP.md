@@ -152,7 +152,7 @@ when asked; no branch:
 | v0.3.5 | *(done)* Command not found |
 | v0.3.6 | *(done)* Your week; Know your shell finished |
 | v0.3.7 | *(done)* Fuzzy Tab completion (the fuzzy engine and the Tab menu) |
-| v0.3.8 | More colour schemes for `axle palette` |
+| v0.3.8 | *(done)* More colour schemes for `axle palette` |
 | v0.3.9 | Files, folders, history, and pickers for Axle |
 | v0.4.0 | Previews; Find anything finished |
 
@@ -163,7 +163,7 @@ about in `axle configure`; no separate branch.
 
 ## After v0.3.6 and v0.4.0 (decided 2026-11-12)
 
-- **v0.3.8 (decided 2026-12-17; first planned right after v0.3.6): more colour schemes** for `axle palette`: Tokyo Night,
+- **v0.3.8 (decided 2026-12-17; first planned right after v0.3.6; done): more colour schemes** for `axle palette`: Tokyo Night,
   Gruvbox, Rosé Pine, Nord, and Catppuccin's light flavours (Benzene's colours are roles,
   so each is a table of about 20 colours).
 - **Then v0.4.0** (Find anything) as planned.

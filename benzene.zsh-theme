@@ -70,9 +70,18 @@ _axle_cmd_debug()  { (( $+functions[_axle_debug] )) && _axle_debug }
 _axle_cmd_ai()     { _axle_aistatus_report }
 _axle_cmd_colors() { _axle_show_colors }
 
+# `axle palette`: the schemes, the one in use marked; `axle palette <name>`: switch to it.
 _axle_cmd_palette() {
-  if [[ -z $1 ]]; then print -r -- "${AXLE_PALETTE:-mocha}"
-  else AXLE_PALETTE=$1; _axle_load_palette; fi
+  local p
+  if [[ -z $1 ]]; then
+    for p in $_axle_palette_names; do
+      print -r -- "${${(M)p:#${AXLE_PALETTE:-mocha}}:+▸}${${p:#${AXLE_PALETTE:-mocha}}:+ } ${(r:11:)p} $_axle_palette_desc[$p]"
+    done
+    return 0
+  fi
+  (( ${_axle_palette_names[(Ie)$1]} )) || { print -u2 -r -- "axle palette: no palette '$1' (${_axle_palette_names})"; return 1 }
+  AXLE_PALETTE=$1; _axle_load_palette
+  print -r -- "axle: $_axle_palette_desc[$1] for this shell (to keep it: axle config set AXLE_PALETTE $1)"
 }
 
 _axle_cmd_segments() {
@@ -87,7 +96,7 @@ _axle_cmd_segments() {
 
 axle_command variant   _axle_cmd_variant   theme 'variant [nox|axon]'   'show or switch the variant'
 axle_command preview   _axle_cmd_preview   theme 'preview [--all]'      'view and test every state of the prompt'
-axle_command palette   _axle_cmd_palette   theme 'palette [mocha|classic]' 'show or switch the colours'
+axle_command palette   _axle_cmd_palette   theme 'palette [name]'       'list the colour schemes, or switch'
 axle_command colors    _axle_cmd_colors    theme 'colors'               'preview the colour roles'
 axle_command segments  _axle_cmd_segments  theme 'segments'             'list active and available segments'
 axle_command segment   _axle_segment_cmd   theme 'segment add|rm|ls'    'your own prompt segments'

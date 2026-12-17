@@ -322,15 +322,22 @@ NoxA uses [Catppuccin Mocha](https://catppuccin.com/palette) by default, and eac
 | red pill | alarm | failure, root, production context, low battery, conflicts, bad signature |
 | deep red | memory pressure | frame + arrow at 80%+ RAM (Catppuccin Latte red, darker than Mocha's) |
 
-Colours are 24-bit, so they match Mocha exactly whatever your terminal's scheme is; set your
-terminal to Catppuccin Mocha too for the matching background. Terminals without 24-bit colour
-get the nearest 256-colour match automatically (Windows Terminal, VS Code, kitty, iTerm2,
-WezTerm and Ghostty are detected as 24-bit).
+The same meanings come in other schemes, so the prompt can match your terminal's: `mocha`
+(the default), `macchiato`, `frappe` and `latte` (Catppuccin's other flavours; Latte is the
+light one), `tokyonight`, `gruvbox`, `rosepine`, `nord`, and `classic` (256 colours). Each
+uses that scheme's own published colours; where a scheme has fewer colours than there are
+roles (Rosé Pine has eight), two roles share one.
+
+Colours are 24-bit, so they match the scheme exactly whatever your terminal's is; set your
+terminal to the same scheme for the matching background. Terminals without 24-bit colour get
+the nearest 256-colour match automatically (Windows Terminal, VS Code, kitty, iTerm2, WezTerm
+and Ghostty are detected as 24-bit).
 
 ```zsh
+axle palette                      # the schemes, the one in use marked
+axle palette nord                 # switch live (this shell)
+axle config set AXLE_PALETTE nord # ...and keep it (axle configure asks too)
 axle colors                       # preview every colour role
-axle palette classic              # switch live to the 256-colour palette (or back: mocha)
-AXLE_PALETTE=classic              # ...or set it in ~/.zshrc
 typeset -A AXLE_COLORS=(path '#74c7ec' accent '#f5c2e7')   # override single roles
 ```
 

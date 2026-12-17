@@ -81,7 +81,7 @@ test_arrow_key_prompts() {
   local cfg=$XDG_CONFIG_HOME/axle/config.zsh
   # Pick a value from a menu: ↓ then Enter (mocha → classic).
   zpty -w sh "axle config set AXLE_PALETTE; : > $T/done1"
-  sleep 0.5; zpty -n -w sh $'\e[B'; sleep 0.2; zpty -n -w sh $'\r'
+  sleep 0.5; zpty -n -w sh $'\e[A'; sleep 0.2; zpty -n -w sh $'\r'   # (up from the first: wraps to the last, classic)
   _pty_wait_file $T/done1
   assert_contains "$(<$cfg)" "AXLE_PALETTE=classic" "chosen with the arrow keys"
   # Esc cancels without saving.
