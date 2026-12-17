@@ -12,7 +12,7 @@
 
 typeset -gA _axle_cmd_fn _axle_cmd_group _axle_cmd_usage _axle_cmd_desc
 typeset -g  AXLE_REPO=${AXLE_REPO:-https://github.com/hottahidit/axle}
-typeset -g  AXLE_VERSION=0.3.6
+typeset -g  AXLE_VERSION=0.3.7
 
 axle_command() {
   _axle_cmd_fn[$1]=$2 _axle_cmd_group[$1]=$3 _axle_cmd_usage[$1]=$4 _axle_cmd_desc[$1]=$5
@@ -157,6 +157,7 @@ _axle_lazy lib/ui.zsh       axle_select axle_checkbox axle_confirm axle_input _a
 _axle_lazy lib/help.zsh     _axle_help _axle_help_one _axle_did_you_mean _axle_distance
 _axle_lazy lib/settings.zsh _axle_cmd_config _axle_setting _axle_config_value _axle_config_write
 _axle_lazy lib/complete.zsh _axle_complete
+_axle_lazy lib/fuzzy.zsh    _axle_fuzzy _axle_fuzzy_marks _axle_fuzzy_show _axle_fuzzy_reset
 _axle_lazy lib/project.zsh  _axle_scan_markers _axle_has_marker _axle_venv_in _axle_venv_find \
                             _axle_project_root
 

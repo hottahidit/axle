@@ -99,14 +99,19 @@ Finishing (in the same release):
 
 Fuzzy search, the reason people install fzf and zsh4humans, in plain zsh.
 
-### v0.3.7 · The fuzzy engine
+### v0.3.7 · The fuzzy engine, and Tab completion as a fuzzy menu · done
+
+(Built and released together, as v0.3.7 - Fuzzy Tab completion; the `find` module is on
+by default.)
+
+#### The fuzzy engine
 - One matcher shared by everything below: letters in order, bonuses for word starts,
   consecutive runs and path ends, smart case; matches highlighted.
 - Speed budget: 5,000 candidates filtered in under 15 ms per keystroke; beyond that, it
   narrows incrementally from the previous result.
 - Uses `fzf` instead when it's installed and `AXLE_FUZZY=fzf` (or `auto`).
 
-### v0.3.8 · Tab completion as a fuzzy menu
+#### Tab completion as a fuzzy menu
 - Tab shows zsh's own completions (so every command's completion works) in a filterable
   menu with their descriptions and groups; one candidate: completed directly, as now.
 - Steps aside when fzf-tab is loaded.
@@ -145,9 +150,9 @@ when asked; no branch:
 | v0.3.3 | *(done)* Run fixes: FastAPI detection, typo prompt |
 | v0.3.4 | *(done)* Alias reminders |
 | v0.3.5 | *(done)* Command not found |
-| v0.3.6 | Your week; Know your shell finished |
-| v0.3.7 | Fuzzy engine |
-| v0.3.8 | Fuzzy Tab completion |
+| v0.3.6 | *(done)* Your week; Know your shell finished |
+| v0.3.7 | *(done)* Fuzzy Tab completion (the fuzzy engine and the Tab menu) |
+| v0.3.8 | More colour schemes for `axle palette` |
 | v0.3.9 | Files, folders, history, and pickers for Axle |
 | v0.4.0 | Previews; Find anything finished |
 
@@ -158,7 +163,7 @@ about in `axle configure`; no separate branch.
 
 ## After v0.3.6 and v0.4.0 (decided 2026-11-12)
 
-- **Right after v0.3.6: a hotfix with more colour schemes** for `axle palette`: Tokyo Night,
+- **v0.3.8 (decided 2026-12-17; first planned right after v0.3.6): more colour schemes** for `axle palette`: Tokyo Night,
   Gruvbox, Rosé Pine, Nord, and Catppuccin's light flavours (Benzene's colours are roles,
   so each is a table of about 20 colours).
 - **Then v0.4.0** (Find anything) as planned.

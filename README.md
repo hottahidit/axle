@@ -28,6 +28,7 @@ prompt. Together, each makes the other better.
   - [upsearch](#upsearch)
   - [fix](#fix)
   - [hints](#hints)
+  - [find](#find)
   - [jump](#jump)
   - [search](#search)
   - [env](#env)
@@ -520,6 +521,7 @@ Modules (all but `run` on by default; switch them in `axle configure`, or with `
 | `env` | activates a project's venv when you enter it, deactivates when you leave | direnv, autoenv |
 | `fix` | `fix` / Esc Esc: corrects the last command (typos, missing sudo); asks on Enter before a mistyped command runs | thefuck, oh-my-zsh's sudo, zsh's `correct` |
 | `hints` | says when an alias you have would cover what you typed; `axle alias suggest` proposes new ones | zsh-you-should-use |
+| `find` | Tab completion as a menu you filter by typing (fuzzy), with descriptions and groups | fzf-tab |
 | `run` | `axle run`: runs this project (servers in the background, in the prompt), or the last one; off by default | foreman, overmind, npm run |
 
 All of them learn from one history log the tool keeps: every command with where it ran, its
@@ -667,6 +669,31 @@ more in 90 days, 12 letters or more), each with a short name nothing else uses (
 letters of its words: `docker compose up -d --build` → `dcu`). Tick the ones you want; they're
 saved to Axle's config as plain `alias` lines and set at once. `axle alias` lists them,
 `axle alias rm dcu` removes one.
+
+## find
+
+Tab completion as a menu you filter by typing. Tab still asks zsh for its completions, so every
+command's own completion works (git, docker, your functions), with their descriptions and
+groups. On by default (`axle module off find` to switch it off).
+
+```
+$ ls --al<Tab>
+  2 of 2   type to filter · ↑↓ · Enter · Esc
+  ▸ --all         -- list entries starting with .
+    --almost-all  -- list all except . and ..
+```
+
+- One match is completed directly, as always. When they all start the same way, that part goes
+  in first, as zsh does; Tab again opens the menu under the line.
+- Type to filter (fuzzy: letters in order, the matched ones highlighted); ↑/↓ or Tab/Shift-Tab
+  move; Enter takes it; on a folder, `/` takes it and opens the menu inside; Esc or Backspace
+  (with nothing typed) closes it and leaves the line as it was.
+- With `zstyle ':completion:*:descriptions' format '%d'` and `zstyle ':completion:*'
+  group-name ''`, matches are listed under their group's heading.
+- The chosen one goes in exactly as zsh would put it (quoting, the `/` after a folder, the
+  space after).
+- Steps aside when fzf-tab is loaded. `AXLE_FIND_TAB=0` gives Tab back to zsh;
+  `AXLE_FIND_ROWS` (10) is the menu's height.
 
 ## jump
 
@@ -893,6 +920,24 @@ drops show at once while collapsed (`AXLE_DROP_MAX`). A drop is just a file in
 a program or a cloned repository writes can execute code in your shell.
 
 # Project
+
+### Fuzzy matching
+
+Axle's own fuzzy matcher, which its pickers build on, is there for your functions too (plain
+zsh; nothing to install):
+
+```zsh
+files=(src/api/routes.py src/web/app.ts docs/api.md)
+_axle_fuzzy 'api' files 50        # reply = the matches, best first (the first 50 ranked)
+_axle_fuzzy_show 'api' $reply[1]  # REPLY = it for _axle_printp, the matched letters highlighted
+```
+
+Letters match in order; lower case matches either case, a capital makes it case-sensitive;
+words separated by spaces must all match. Best first: the name (after the last `/`) is the
+query, then the name starts with it, a word starts with it, it's in there with its letters
+together, each letter starts a word (`gcm` → `git checkout main`), all its letters are in the
+name, then the rest; within each, your list's own order. About 7 ms a keystroke for 5,000
+candidates. `AXLE_FUZZY=fzf` lets fzf rank instead (`auto`: fzf when it's installed).
 
 ## Development
 

@@ -58,8 +58,11 @@ typeset -gA _axle_settings=(
   AXLE_DROP_MAX         'theme|int|2|ok/info drops shown at once'
   # the tool
   AXLE_THEME            'tool|choice:,benzene||load the Benzene prompt from the plugin'
-  AXLE_MODULES          'tool|list|suggest highlight upsearch jump search env fix hints|modules to load'
+  AXLE_MODULES          'tool|list|suggest highlight upsearch jump search env fix hints find|modules to load'
   AXLE_HINTS            'tool|bool|1|say when an alias you have would cover what you typed'
+  AXLE_FIND_TAB         'tool|bool|1|find module: Tab opens a fuzzy menu of zsh'"'"'s completions'
+  AXLE_FIND_ROWS        'tool|int|10|find module: rows in the Tab menu'
+  AXLE_FUZZY            'tool|choice:axle,auto,fzf|axle|fuzzy matching: Axle'"'"'s own, fzf, or fzf when it'"'"'s installed'
   AXLE_WEEKLY           'tool|bool|0|once a week, one line before the prompt with last week in short (axle stats --week)'
   AXLE_HIGHLIGHT        'tool|bool|1|syntax highlighting as you type'
   AXLE_HIGHLIGHT_MAX    'tool|int|2000|no highlighting past this many characters'

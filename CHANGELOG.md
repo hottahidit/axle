@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.7 - Fuzzy Tab completion
+
+- New module `find`, on by default: Tab shows zsh's own completions in a menu under the line
+  that you filter by typing, with their descriptions and groups. One match is completed
+  directly and a shared start goes in first, as before; ↑/↓ or Tab/Shift-Tab move, Enter
+  takes one, `/` takes a folder and opens the menu inside it, Esc closes it. The chosen
+  match goes in exactly as zsh would put it (quoting, `/`, the space). About 30 ms to open
+  with 400 matches, 10 ms a key; it loads at the first Tab. Steps aside when fzf-tab is
+  loaded or another plugin has Tab; `AXLE_FIND_TAB=0` keeps zsh's own Tab, `AXLE_FIND_ROWS`
+  sets the height. If your module list was the previous complete default, `find` joins it.
+- `lib/fuzzy.zsh`: the fuzzy matcher behind it, for what comes next (Ctrl-T, Alt-C, pickers).
+  Letters in order, smart case, several words; ranked by name, word starts and letters
+  together, keeping the list's own order within each rank; highlights what matched (control
+  characters shown as `?`). Plain zsh patterns, no loop per candidate: about 7 ms a
+  keystroke for 5,000 candidates, and typing on narrows the last result. README "Fuzzy
+  matching" shows how your own functions can use it. `AXLE_FUZZY=fzf` (or `auto`) lets fzf
+  rank instead.
+
 ## 0.3.6 - Your week
 
 - `axle stats --week`: the last 7 days, compared with the 7 before: time per project, most-run

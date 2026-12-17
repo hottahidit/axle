@@ -202,7 +202,7 @@ _cf_theme_steps() {
 }
 
 _cf_tool_steps() {
-  _cf_toggle "Which axle modules?" modules "${AXLE_MODULES:-suggest highlight upsearch jump search env fix hints}" \
+  _cf_toggle "Which axle modules?" modules "${AXLE_MODULES:-suggest highlight upsearch jump search env fix hints find}" \
     "suggest:grey suggestions as you type (Ctrl-N lists the alternatives)" \
     "highlight:syntax highlighting: green commands, red typos, coloured strings and options" \
     "upsearch:type part of a command, then ↑/↓ walks through history lines with it" \
@@ -211,6 +211,7 @@ _cf_tool_steps() {
     "env:switches a project's venv on and off as you cd in and out" \
     "fix:fix (or Esc Esc) corrects the last command: typos, missing sudo" \
     "hints:says when an alias you have would cover what you typed (once a day each)" \
+    "find:Tab shows its completions in a menu you filter by typing (fuzzy)" \
     "run:axle run runs this project (servers in the background, in the prompt), or the last one"
   _cf_recount
   local -a mods=(${=_cf[modules]})

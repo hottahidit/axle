@@ -49,6 +49,7 @@ test_rarely_used_parts_load_on_first_use() {
   load_tool; load_theme
   (( ! ${+_axle_settings} && ! ${+_axle_cmd_help} )) || fail "settings and help pages not read at startup"
   [[ $functions[_axle_cmd_stats] == *_axle_lazy_load* ]] || fail "stats not loaded yet"
+  [[ $functions[_axle_fuzzy] == *_axle_lazy_load* ]] || fail "the fuzzy matcher not loaded yet"
   assert_contains "$(axle help stats)" "--days 7" "help loads when asked"
   axle config get AXLE_PALETTE >/dev/null || fail "config loads when asked"
   (( ${+_axle_settings} )) || fail "and stays loaded"
@@ -61,7 +62,7 @@ test_wizard_counts_its_steps_and_saves_the_weekly_line() {
   local -i asked=0
   local mods
   # Every question is counted ahead ("step 3 of 7"), whichever modules are chosen.
-  for mods in 'suggest highlight upsearch jump search env fix hints' 'jump' 'fix run env suggest'; do
+  for mods in 'suggest highlight upsearch jump search env fix hints find' 'jump' 'fix run env suggest'; do
     _cf=() asked=0
     _cf_toggle() { (( asked++ )); _cf[$2]=$mods }
     _cf_ask()    { (( asked++ )); _cf[$2]=$3 }
